@@ -1,0 +1,242 @@
+package com.example.stud_fin_literacy.ui.main
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.*
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.stud_fin_literacy.ui.*
+import com.example.stud_fin_literacy.ui.navigation.GameScreenState
+import com.example.stud_fin_literacy.ui.screens.MainMenuScreen
+import com.example.stud_fin_literacy.ui.screens.ResultScreen
+import com.example.stud_fin_literacy.ui.screens.ScenarioSelectScreen
+import com.example.stud_fin_literacy.ui.screens.TestScreen
+import com.example.stud_fin_literacy.ui.theme.Stud_Fin_LiteracyTheme
+import com.example.stud_fin_literacy.viewmodel.GameViewModel
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.example.stud_fin_literacy.data.ScenarioProgressStorage
+import com.example.stud_fin_literacy.model.StudentState
+
+class MainActivity : ComponentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        setContent {
+            Stud_Fin_LiteracyTheme {
+                var screen by remember {
+                    mutableStateOf<GameScreenState>(GameScreenState.Start)
+                }
+
+                var currentUser by remember { mutableStateOf("Гость") }
+                var currentGuest by remember { mutableStateOf(true) }
+
+                val backStack = remember { mutableListOf<GameScreenState>() }
+                val gameVm: GameViewModel = viewModel()
+
+                val context = LocalContext.current
+                val storage = remember { ScenarioProgressStorage(context) }
+                val scope = rememberCoroutineScope()
+
+                fun navigate(new: GameScreenState) {
+                    backStack.add(screen)
+                    screen = new
+                }
+
+                fun back() {
+                    if (backStack.isNotEmpty()) {
+                        screen = backStack.removeAt(backStack.lastIndex)
+                    }
+                }
+
+                when (val s = screen) {
+
+                    GameScreenState.Start ->
+                        StartScreen(
+                            onLogin = { navigate(GameScreenState.Login) },
+                            onRegister = { navigate(GameScreenState.Register) },
+                            onGuest = {
+                                currentUser = "Гость"
+                                currentGuest = true
+                                navigate(
+                                    GameScreenState.Menu(
+                                        user = currentUser,
+                                        isGuest = true
+                                    )
+                                )
+                            }
+                        )
+
+                    GameScreenState.Login ->
+                        LoginScreen(
+                            onLogin = { login, _ ->
+                                currentUser = login
+                                currentGuest = false
+                                navigate(
+                                    GameScreenState.Menu(
+                                        user = currentUser,
+                                        isGuest = false
+                                    )
+                                )
+                            },
+                            onBack = { back() }
+                        )
+
+                    GameScreenState.Register ->
+                        RegisterScreen(
+                            onRegister = { name, _, _ ->
+                                currentUser = name
+                                currentGuest = false
+                                navigate(
+                                    GameScreenState.Menu(
+                                        user = currentUser,
+                                        isGuest = false
+                                    )
+                                )
+                            },
+                            onBack = { back() }
+                        )
+
+                    is GameScreenState.Menu ->
+                        MainMenuScreen(
+                            userName = s.user,
+                            onScenario = {
+                                navigate(
+                                    GameScreenState.Scenario(
+                                        user = s.user,
+                                        isGuest = s.isGuest
+                                    )
+                                )
+                            },
+                            onTest = {
+                                navigate(GameScreenState.Test)
+                            },
+                            onChangeName = {
+                                screen = GameScreenState.Start
+                            },
+                            onExit = { finish() }
+                        )
+
+                    is GameScreenState.Scenario ->
+                        ScenarioSelectScreen(
+                            onSelect = { scenario ->
+                                scope.launch {
+                                    val saved = storage.load()
+
+                                    if (
+                                        saved != null &&
+                                        saved.user == s.user &&
+                                        saved.scenario == scenario.name
+                                    ) {
+                                        gameVm.restoreScenario(
+                                            restoredState = StudentState(
+                                                money = saved.money,
+                                                knowledge = saved.knowledge,
+                                                stress = saved.stress,
+                                                day = saved.day,
+                                                actionsDone = saved.actionsDone
+                                            ),
+                                            restoredFinished = saved.finished,
+                                            restoredWin = saved.win,
+                                            restoredProgress = saved.progress
+                                        )
+                                    } else {
+                                        gameVm.reset()
+                                    }
+
+                                    navigate(
+                                        GameScreenState.Game(
+                                            user = s.user,
+                                            scenario = scenario,
+                                            isGuest = s.isGuest
+                                        )
+                                    )
+                                }
+                            },
+                            onBack = { back() }
+                        )
+
+                    is GameScreenState.Game ->
+                        GameScreen(
+                            vm = gameVm,
+                            userName = s.user,
+                            scenario = s.scenario,
+                            onBack = { back() },
+                            onSave = {
+                                scope.launch {
+                                    storage.save(
+                                        user = s.user,
+                                        scenario = s.scenario,
+                                        state = gameVm.state,
+                                        finished = gameVm.finished,
+                                        win = gameVm.win,
+                                        progress = gameVm.progress
+                                    )
+                                }
+                            },
+                            onRestart = {
+                                scope.launch {
+                                    storage.clear()
+                                }
+                                gameVm.reset()
+                            },
+                            onFinish = { win ->
+                                navigate(
+                                    GameScreenState.ScenarioResult(
+                                        user = s.user,
+                                        win = win,
+                                        isGuest = s.isGuest
+                                    )
+                                )
+                            }
+                        )
+
+                    GameScreenState.Test ->
+                        TestScreen(
+                            onBack = { back() },
+                            onFinish = { score ->
+                                navigate(
+                                    GameScreenState.TestResult(
+                                        user = currentUser,
+                                        score = score,
+                                        isGuest = currentGuest
+                                    )
+                                )
+                            }
+                        )
+
+                    is GameScreenState.TestResult ->
+                        TestResultScreen(
+                            score = s.score,
+                            onMenu = {
+                                navigate(
+                                    GameScreenState.Menu(
+                                        user = s.user,
+                                        isGuest = s.isGuest
+                                    )
+                                )
+                            }
+                        )
+
+                    is GameScreenState.ScenarioResult ->
+                        ResultScreen(
+                            win = s.win,
+                            onMenu = {
+                                navigate(
+                                    GameScreenState.Menu(
+                                        user = s.user,
+                                        isGuest = s.isGuest
+                                    )
+                                )
+                            }
+                        )
+                }
+            }
+        }
+    }
+}
