@@ -4,22 +4,35 @@ import com.example.stud_fin_literacy.model.TestQuestion
 
 object TestRepository {
 
-    fun questions() = listOf(
-
-        TestQuestion(
-            "Что такое финансовая подушка?",
-            listOf(
-                "Резерв денег",
-                "Кредит",
-                "Инвестиция"
+    fun questions(): List<TestQuestion> {
+        return listOf(
+            TestQuestion(
+                question = "Что такое финансовая подушка?",
+                answers = listOf(
+                    "Резерв денег на непредвиденные расходы",
+                    "Любая зарплатная карта",
+                    "Потребительский кредит"
+                ),
+                correctIndex = 0
             ),
-            0
-        ),
-
-        TestQuestion(
-            "Можно ли сообщать CVV код?",
-            listOf("Да", "Нет"),
-            1
+            TestQuestion(
+                question = "Что нельзя сообщать по телефону неизвестным лицам?",
+                answers = listOf(
+                    "Имя",
+                    "Код из SMS от банка",
+                    "Номер группы"
+                ),
+                correctIndex = 1
+            ),
+            TestQuestion(
+                question = "Что полезнее для управления личным бюджетом?",
+                answers = listOf(
+                    "Записывать доходы и расходы",
+                    "Покупать всё по акции",
+                    "Тратить всё сразу после получения"
+                ),
+                correctIndex = 0
+            )
         )
-    )
+    }
 }

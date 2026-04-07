@@ -24,8 +24,8 @@ fun StartScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        MainButton("Войти", onLogin)
-        MainButton("Зарегистрироваться", onRegister)
-        MainButton("Играть как гость", onGuest)
+        MainButton("Войти",false, onLogin)
+        MainButton("Зарегистрироваться",false, onRegister)
+        MainButton("Играть как гость",false, onGuest)
     }
 }

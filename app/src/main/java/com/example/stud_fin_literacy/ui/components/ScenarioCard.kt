@@ -33,7 +33,7 @@ fun ScenarioCard(
 
             Text("Цель: $goal")
 
-            MainButton("Начать", onStart)
+            MainButton("Начать",false, onStart)
         }
     }
 }

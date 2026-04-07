@@ -1,13 +1,13 @@
 package com.example.stud_fin_literacy.ui
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.example.stud_fin_literacy.ui.components.MainButton
 import com.example.stud_fin_literacy.ui.components.ScreenContainer
 
@@ -42,6 +42,6 @@ fun LoginScreen(
             }
         }
 
-        MainButton("Назад", onBack)
+        MainButton("Назад",false, onBack)
     }
 }

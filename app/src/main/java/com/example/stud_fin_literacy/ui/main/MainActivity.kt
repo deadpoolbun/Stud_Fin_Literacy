@@ -4,22 +4,28 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.stud_fin_literacy.ui.*
+import com.example.stud_fin_literacy.data.ScenarioProgressStorage
+import com.example.stud_fin_literacy.model.StudentState
+import com.example.stud_fin_literacy.ui.GameScreen
+import com.example.stud_fin_literacy.ui.LoginScreen
+import com.example.stud_fin_literacy.ui.RegisterScreen
+import com.example.stud_fin_literacy.ui.StartScreen
+import com.example.stud_fin_literacy.ui.TestResultScreen
+import com.example.stud_fin_literacy.ui.TestScreen
 import com.example.stud_fin_literacy.ui.navigation.GameScreenState
 import com.example.stud_fin_literacy.ui.screens.MainMenuScreen
 import com.example.stud_fin_literacy.ui.screens.ResultScreen
 import com.example.stud_fin_literacy.ui.screens.ScenarioSelectScreen
-import com.example.stud_fin_literacy.ui.screens.TestScreen
 import com.example.stud_fin_literacy.ui.theme.Stud_Fin_LiteracyTheme
 import com.example.stud_fin_literacy.viewmodel.GameViewModel
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
-import com.example.stud_fin_literacy.data.ScenarioProgressStorage
-import com.example.stud_fin_literacy.model.StudentState
 
 class MainActivity : ComponentActivity() {
 

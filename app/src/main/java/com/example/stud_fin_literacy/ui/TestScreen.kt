@@ -1,36 +1,57 @@
-package com.example.stud_fin_literacy.ui.screens
+package com.example.stud_fin_literacy.ui
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.stud_fin_literacy.ui.components.MainButton
+import com.example.stud_fin_literacy.ui.components.ScreenContainer
+import com.example.stud_fin_literacy.viewmodel.TestViewModel
 
 @Composable
 fun TestScreen(
     onBack: () -> Unit,
-    onFinish: (Int) -> Unit
+    onFinish: (Int) -> Unit,
+    vm: TestViewModel = viewModel()
 ) {
+    val question = vm.currentQuestion
 
-    var score by remember { mutableStateOf(0) }
+    LaunchedEffect(vm.finished) {
+        if (vm.finished) {
+            onFinish(vm.score)
+        }
+    }
 
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    ScreenContainer {
+        Text(
+            text = "Тест по финансовой грамотности",
+            style = MaterialTheme.typography.headlineSmall
+        )
 
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = "Вопрос ${vm.currentIndex + 1} из ${vm.questions.size}",
+            style = MaterialTheme.typography.titleMedium
+        )
 
-            Text("Тест финансовой грамотности")
+        if (question != null) {
+            Text(
+                text = question.question,
+                style = MaterialTheme.typography.bodyLarge
+            )
 
-            Button(onClick = { score += 10 }) {
-                Text("Правильный ответ")
+            question.answers.forEachIndexed { index, answer ->
+                MainButton(answer) {
+                    vm.answer(index)
+                }
             }
+        } else if (!vm.finished) {
+            Text("Вопросы не загружены")
+        }
 
-            Button(onClick = { onFinish(score) }) {
-                Text("Завершить тест")
-            }
-
-            Button(onClick = onBack) {
-                Text("Назад")
-            }
+        MainButton("Назад", true) {
+            vm.reset()
+            onBack()
         }
     }
 }

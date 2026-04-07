@@ -65,7 +65,7 @@ fun GameScreen(
             .fillMaxSize()
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
             text = "Игрок: $userName",
@@ -82,12 +82,16 @@ fun GameScreen(
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text("Цель: ${scenario.goal}")
+
                 Spacer(modifier = Modifier.height(12.dp))
+
                 LinearProgressIndicator(
                     progress = { vm.progress },
                     modifier = Modifier.fillMaxWidth()
                 )
+
                 Spacer(modifier = Modifier.height(12.dp))
+
                 Text("День: ${state.day}")
                 Text("Баланс: ${state.money} ₽")
                 Text("Знания: ${state.knowledge}")
@@ -95,7 +99,7 @@ fun GameScreen(
             }
         }
 
-        MainButton("Подработка") {
+        MainButton("Подработка (+800 ₽, +1 стресс)") {
             vm.doAction(
                 moneyDelta = 800,
                 knowledgeDelta = 0,
@@ -104,7 +108,7 @@ fun GameScreen(
             )
         }
 
-        MainButton("Изучать финансы") {
+        MainButton("Изучать финансы (+2 знания)") {
             vm.doAction(
                 moneyDelta = 0,
                 knowledgeDelta = 2,
@@ -113,19 +117,28 @@ fun GameScreen(
             )
         }
 
-        MainButton("Сэкономить на расходах") {
+        MainButton("Купить еду (-350 ₽, -1 стресс)") {
             vm.doAction(
-                moneyDelta = 300,
-                knowledgeDelta = 1,
-                stressDelta = 1,
+                moneyDelta = -350,
+                knowledgeDelta = 0,
+                stressDelta = -1,
                 scenario = scenario
             )
         }
 
-        MainButton("Сохранить прогресс", onSave)
+        MainButton(
+            text = "💾 Сохранить прогресс",
+            highlighted = true
+        ) {
+            onSave()
+        }
 
-        MainButton("Начать заново", onRestart)
+        MainButton("Начать заново") {
+            onRestart()
+        }
 
-        MainButton("Назад", onBack)
+        MainButton("Назад") {
+            onBack()
+        }
     }
 }

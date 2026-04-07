@@ -46,6 +46,6 @@ fun RegisterScreen(
             }
         }
 
-        MainButton("Назад", onBack)
+        MainButton("Назад",false, onBack)
     }
 }
