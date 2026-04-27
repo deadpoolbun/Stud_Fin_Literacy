@@ -36,7 +36,14 @@ sealed class GameScreenState {
 
     data class ScenarioResult(
         val user: String,
+        val scenarioTitle: String,
         val win: Boolean,
+        val score: Int,
+        val isGuest: Boolean = false
+    ) : GameScreenState()
+
+    data class Progress(
+        val user: String,
         val isGuest: Boolean = false
     ) : GameScreenState()
 }

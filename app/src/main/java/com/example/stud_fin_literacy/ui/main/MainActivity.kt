@@ -15,6 +15,7 @@ import com.example.stud_fin_literacy.data.ScenarioProgressStorage
 import com.example.stud_fin_literacy.model.StudentState
 import com.example.stud_fin_literacy.ui.GameScreen
 import com.example.stud_fin_literacy.ui.LoginScreen
+import com.example.stud_fin_literacy.ui.ProgressScreen
 import com.example.stud_fin_literacy.ui.RegisterScreen
 import com.example.stud_fin_literacy.ui.StartScreen
 import com.example.stud_fin_literacy.ui.TestResultScreen
@@ -26,6 +27,7 @@ import com.example.stud_fin_literacy.ui.screens.ScenarioSelectScreen
 import com.example.stud_fin_literacy.ui.theme.Stud_Fin_LiteracyTheme
 import com.example.stud_fin_literacy.viewmodel.GameViewModel
 import kotlinx.coroutines.launch
+import com.example.stud_fin_literacy.data.UserResultStorage
 
 class MainActivity : ComponentActivity() {
 
@@ -46,7 +48,15 @@ class MainActivity : ComponentActivity() {
                 val gameVm: GameViewModel = viewModel()
 
                 val context = LocalContext.current
-                val storage = remember { ScenarioProgressStorage(context) }
+
+                val storage = remember {
+                    ScenarioProgressStorage(context)
+                }
+
+                val resultStorage = remember {
+                    UserResultStorage(context)
+                }
+
                 val scope = rememberCoroutineScope()
 
                 fun navigate(new: GameScreenState) {
@@ -125,7 +135,21 @@ class MainActivity : ComponentActivity() {
                             onChangeName = {
                                 screen = GameScreenState.Start
                             },
-                            onExit = { finish() }
+                            onExit = { finish() },
+                            onProgress = {
+                                navigate(
+                                    GameScreenState.Progress(
+                                        user = s.user,
+                                        isGuest = s.isGuest
+                                    )
+                                )
+                            }
+                        )
+                    is GameScreenState.Progress ->
+                        ProgressScreen(
+                            userName = s.user,
+                            storage = resultStorage,
+                            onBack = { back() }
                         )
 
                     is GameScreenState.Scenario ->
@@ -192,10 +216,15 @@ class MainActivity : ComponentActivity() {
                                 gameVm.reset()
                             },
                             onFinish = { win ->
+
+                                val score = gameVm.calculateScore()
+
                                 navigate(
                                     GameScreenState.ScenarioResult(
                                         user = s.user,
+                                        scenarioTitle = s.scenario.title,
                                         win = win,
+                                        score = score,
                                         isGuest = s.isGuest
                                     )
                                 )
@@ -220,6 +249,10 @@ class MainActivity : ComponentActivity() {
                         TestResultScreen(
                             score = s.score,
                             onMenu = {
+                                scope.launch {
+                                    resultStorage.saveTestResult(s.score)
+                                }
+
                                 navigate(
                                     GameScreenState.Menu(
                                         user = s.user,
@@ -229,10 +262,22 @@ class MainActivity : ComponentActivity() {
                             }
                         )
 
-                    is GameScreenState.ScenarioResult ->
+                    is GameScreenState.ScenarioResult -> {
+
+                        val quality = gameVm.getQuality(s.score)
+
                         ResultScreen(
                             win = s.win,
+                            score = s.score,
+                            quality = quality,
                             onMenu = {
+                                scope.launch {
+                                    resultStorage.saveScenarioResult(
+                                        scenarioTitle = s.scenarioTitle,
+                                        win = s.win
+                                    )
+                                }
+
                                 navigate(
                                     GameScreenState.Menu(
                                         user = s.user,
@@ -241,6 +286,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                         )
+                    }
                 }
             }
         }

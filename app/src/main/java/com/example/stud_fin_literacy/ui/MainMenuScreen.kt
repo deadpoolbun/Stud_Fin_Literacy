@@ -16,7 +16,8 @@ fun MainMenuScreen(
     onScenario: () -> Unit,
     onTest: () -> Unit,
     onChangeName: () -> Unit,
-    onExit: () -> Unit
+    onProgress: () -> Unit,
+    onExit: () -> Unit,
 ) {
 
     ScreenContainer {
@@ -33,6 +34,8 @@ fun MainMenuScreen(
         MainButton("Пройти тест",false, onTest)
 
         MainButton("Изменить имя",false, onChangeName)
+
+        MainButton("Мой прогресс",false,onProgress)
 
         MainButton("Выход",false, onExit)
     }
