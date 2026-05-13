@@ -15,37 +15,61 @@ fun RegisterScreen(
     var name by remember { mutableStateOf("") }
     var login by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var errorText by remember { mutableStateOf("") }
 
     ScreenContainer {
-        Text("Регистрация", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            text = "Регистрация",
+            style = MaterialTheme.typography.headlineSmall
+        )
 
         OutlinedTextField(
             value = name,
-            onValueChange = { name = it },
+            onValueChange = {
+                name = it
+                errorText = ""
+            },
             label = { Text("Имя") },
             singleLine = true
         )
 
         OutlinedTextField(
             value = login,
-            onValueChange = { login = it },
+            onValueChange = {
+                login = it
+                errorText = ""
+            },
             label = { Text("Логин") },
             singleLine = true
         )
 
         OutlinedTextField(
             value = password,
-            onValueChange = { password = it },
+            onValueChange = {
+                password = it
+                errorText = ""
+            },
             label = { Text("Пароль") },
             singleLine = true
         )
 
+        if (errorText.isNotBlank()) {
+            Text(
+                text = errorText,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+
         MainButton("Создать аккаунт") {
-            if (name.isNotBlank() && login.isNotBlank() && password.isNotBlank()) {
+            if (name.isBlank() || login.isBlank() || password.isBlank()) {
+                errorText = "Заполните все поля"
+            } else {
                 onRegister(name, login, password)
             }
         }
 
-        MainButton("Назад",false, onBack)
+        MainButton("Назад") {
+            onBack()
+        }
     }
 }

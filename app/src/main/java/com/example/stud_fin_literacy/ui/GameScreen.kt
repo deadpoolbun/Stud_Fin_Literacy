@@ -1,34 +1,22 @@
 package com.example.stud_fin_literacy.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.stud_fin_literacy.model.ScenarioType
 import com.example.stud_fin_literacy.ui.components.MainButton
 import com.example.stud_fin_literacy.viewmodel.GameViewModel
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
-import com.example.stud_fin_literacy.data.LessonProvider
 
 @Composable
 fun GameScreen(
@@ -42,8 +30,9 @@ fun GameScreen(
 ) {
     val state = vm.state
     val event = vm.currentEvent
+    val feedback = vm.lastFeedback
+
     var showHelp by remember { mutableStateOf(false) }
-    val lesson = vm.currentLesson
 
     LaunchedEffect(vm.finished, vm.win) {
         if (vm.finished) {
@@ -54,23 +43,79 @@ fun GameScreen(
     if (event != null) {
         AlertDialog(
             onDismissRequest = {},
-            title = { Text("Случайное событие") },
+            title = {
+                Text("Случайное событие")
+            },
             text = {
                 Column {
                     Text(event.text)
+
                     Spacer(Modifier.height(12.dp))
-                    Text("Справка: ${event.theory}")
+
+                    Text(
+                        text = "Краткая справка:",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+
+                    Text(event.theory)
                 }
             },
             confirmButton = {
                 Column {
                     event.options.forEach { option ->
                         TextButton(
-                            onClick = { vm.chooseEventOption(option, scenario) }
+                            onClick = {
+                                vm.chooseEventOption(option, scenario)
+                            }
                         ) {
                             Text(option.title)
                         }
                     }
+                }
+            }
+        )
+    }
+
+    if (showHelp) {
+        AlertDialog(
+            onDismissRequest = {
+                showHelp = false
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showHelp = false
+                    }
+                ) {
+                    Text("Понятно")
+                }
+            },
+            title = {
+                Text("Правила игры")
+            },
+            text = {
+                Column {
+                    Text("Цель игры — достичь цели выбранного сценария.")
+
+                    Spacer(Modifier.height(10.dp))
+
+                    Text("Деньги тратятся на действия и обязательные расходы. Если баланс станет нулевым или отрицательным — сценарий будет провален.")
+
+                    Spacer(Modifier.height(10.dp))
+
+                    Text("Знания помогают принимать более безопасные и грамотные финансовые решения.")
+
+                    Spacer(Modifier.height(10.dp))
+
+                    Text("Стресс повышается от нагрузки. Если стресс станет слишком высоким — сценарий будет провален.")
+
+                    Spacer(Modifier.height(10.dp))
+
+                    Text("Случайные события появляются не всегда, а с некоторым шансом. После выбора варианта событие закрывается.")
+
+                    Spacer(Modifier.height(10.dp))
+
+                    Text("Прогресс показывает, насколько вы близки к достижению цели сценария.")
                 }
             }
         )
@@ -97,79 +142,133 @@ fun GameScreen(
         Card(
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(
+                modifier = Modifier.padding(16.dp)
+            ) {
                 Text("Цель: ${scenario.goal}")
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(Modifier.height(12.dp))
 
                 LinearProgressIndicator(
                     progress = { vm.progress },
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(Modifier.height(12.dp))
 
-                Card(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text("📅 День: ${vm.state.day}")
-                        Text("💰 Деньги: ${vm.state.money}")
-                        Text("📚 Знания: ${vm.state.knowledge}")
-                        Text("😰 Стресс: ${vm.state.stress}")
-                        if (state.money < 500) {
-                            Text(
-                                text = "⚠️ Денег почти нет",
-                                color = Color.Red
-                            )
-                        }
+                Text("День: ${state.day}")
+                Text("Баланс: ${state.money} ₽")
+                Text("Знания: ${state.knowledge}")
+                Text("Стресс: ${state.stress}")
 
-                        if (state.stress > 7) {
-                            Text(
-                                text = "⚠️ Высокий стресс",
-                                color = Color.Red
-                            )
-                        }
-                    }
+                if (state.money < 500) {
+                    Text(
+                        text = "⚠ Денег почти нет",
+                        color = Color.Red
+                    )
+                }
+
+                if (state.stress > 7) {
+                    Text(
+                        text = "⚠ Высокий стресс",
+                        color = Color.Red
+                    )
                 }
             }
         }
 
-        vm.lastFeedback?.let { feedback ->
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(feedback.title, style = MaterialTheme.typography.titleMedium)
+        if (feedback != null) {
+            Card(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp)
+                ) {
+                    Text(
+                        text = feedback.title,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+
+                    Spacer(Modifier.height(8.dp))
+
                     Text(feedback.message)
                 }
             }
         }
 
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp)) {
-                Text("Персональный совет")
+        Card(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp)
+            ) {
+                Text(
+                    text = "Персональный совет",
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                Spacer(Modifier.height(8.dp))
+
                 Text(vm.advice)
             }
         }
 
-        MainButton("Подработать (+500, стресс +2, -200 расходы)") {
-            vm.doAction(500, 0, 2, scenario)
+        MainButton("Подработка (+800 ₽, +1 стресс)") {
+            vm.doAction(
+                moneyDelta = 800,
+                knowledgeDelta = 0,
+                stressDelta = 1,
+                scenario = scenario
+            )
         }
 
-        MainButton("Учёба (+2 знания, -200 расходы)") {
-            vm.doAction(0, 2, 0, scenario)
+        MainButton("Изучать финансы (+2 знания)") {
+            vm.doAction(
+                moneyDelta = 0,
+                knowledgeDelta = 2,
+                stressDelta = 0,
+                scenario = scenario
+            )
         }
 
-        MainButton("Покупка (-300, удовольствие)") {
-            vm.doAction(-300, 0, -1, scenario)
+        MainButton("Купить еду (-350 ₽, -1 стресс)") {
+            vm.doAction(
+                moneyDelta = -350,
+                knowledgeDelta = 0,
+                stressDelta = -1,
+                scenario = scenario
+            )
         }
 
-        MainButton("Отдых (-150, стресс -3)") {
-            vm.doAction(-150, 0, -3, scenario)
+        MainButton("Оплатить транспорт (-120 ₽)") {
+            vm.doAction(
+                moneyDelta = -120,
+                knowledgeDelta = 0,
+                stressDelta = 0,
+                scenario = scenario
+            )
         }
 
-        MainButton("📚 Обучение") {
-            val lessons = LessonProvider.getLessons(scenario)
-            vm.currentLesson = lessons.random()
+        MainButton("Купить учебные материалы (-500 ₽, +1 знание)") {
+            vm.doAction(
+                moneyDelta = -500,
+                knowledgeDelta = 1,
+                stressDelta = 0,
+                scenario = scenario
+            )
+        }
+
+        MainButton("Отдохнуть (-200 ₽, -2 стресс)") {
+            vm.doAction(
+                moneyDelta = -200,
+                knowledgeDelta = 0,
+                stressDelta = -2,
+                scenario = scenario
+            )
+        }
+
+        MainButton("Справка") {
+            showHelp = true
         }
 
         MainButton(
@@ -179,82 +278,12 @@ fun GameScreen(
             onSave()
         }
 
-        MainButton("Справка") {
-            showHelp = true
-        }
-
         MainButton("Начать заново") {
             onRestart()
         }
 
         MainButton("Назад") {
             onBack()
-        }
-
-        if (showHelp) {
-            AlertDialog(
-                onDismissRequest = { showHelp = false },
-                confirmButton = {
-                    TextButton(onClick = { showHelp = false }) {
-                        Text("Понятно")
-                    }
-                },
-                title = {
-                    Text("📘 Правила игры")
-                },
-                text = {
-                    Column {
-
-                        Text("🎯 Цель:")
-                        Text("Достигнуть цели сценария (накопить деньги / повысить знания и т.д.)")
-
-                        Spacer(Modifier.height(10.dp))
-
-                        Text("💰 Деньги:")
-                        Text("Тратятся на действия. Если деньги закончатся — поражение.")
-
-                        Spacer(Modifier.height(10.dp))
-
-                        Text("📚 Знания:")
-                        Text("Помогают проходить сценарии и избегать ошибок.")
-
-                        Spacer(Modifier.height(10.dp))
-
-                        Text("😰 Стресс:")
-                        Text("Если станет слишком высоким — вы проиграете.")
-
-                        Spacer(Modifier.height(10.dp))
-
-                        Text("⚡ Действия:")
-                        Text("Каждое действие тратит ресурсы. Нужно планировать.")
-
-                        Spacer(Modifier.height(10.dp))
-
-                        Text("🎲 События:")
-                        Text("Случайные ситуации могут повлиять на ваш бюджет.")
-
-                        Spacer(Modifier.height(10.dp))
-
-                        Text("💡 Совет:")
-                        Text("Следите за балансом, не перегружайтесь и развивайте знания.")
-                    }
-                }
-            )
-        }
-
-        if (lesson != null) {
-            AlertDialog(
-                onDismissRequest = { vm.currentLesson = null },
-                confirmButton = {
-                    TextButton(onClick = { vm.currentLesson = null }) {
-                        Text("Понятно")
-                    }
-                },
-                title = { Text("📚 ${lesson.title}") },
-                text = {
-                    Text(lesson.content)
-                }
-            )
         }
     }
 }

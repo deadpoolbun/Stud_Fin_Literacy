@@ -3,26 +3,23 @@ package com.example.stud_fin_literacy.ui
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import com.example.stud_fin_literacy.data.UserProgressSummary
-import com.example.stud_fin_literacy.data.UserResultStorage
+import com.example.stud_fin_literacy.repository.AppRepository
+import com.example.stud_fin_literacy.repository.ProgressSummary
 import com.example.stud_fin_literacy.ui.components.MainButton
 import com.example.stud_fin_literacy.ui.components.ScreenContainer
-import kotlinx.coroutines.launch
 
 @Composable
 fun ProgressScreen(
     userName: String,
-    storage: UserResultStorage,
+    repository: AppRepository,
     onBack: () -> Unit
 ) {
-    val scope = rememberCoroutineScope()
-
     var summary by remember {
-        mutableStateOf<UserProgressSummary?>(null)
+        mutableStateOf<ProgressSummary?>(null)
     }
 
-    LaunchedEffect(Unit) {
-        summary = storage.loadSummary()
+    LaunchedEffect(userName) {
+        summary = repository.loadProgressSummary(userName)
     }
 
     ScreenContainer {
@@ -44,40 +41,43 @@ fun ProgressScreen(
                 Text("Баллы за тест: ${data.lastTestScore}")
             }
 
-            Text("Последний сценарий: ${data.lastScenario}")
+            Text("Последний сценарий: ${data.lastScenarioTitle}")
 
-            val resultText = when (data.lastScenarioWin) {
+            val scenarioResult = when (data.lastScenarioWin) {
                 true -> "Сценарий завершён успешно"
                 false -> "Сценарий провален"
                 null -> "Нет результата сценария"
             }
 
-            Text("Результат сценария: $resultText")
+            Text("Результат сценария: $scenarioResult")
+
+            if (data.lastScenarioScore != null) {
+                Text("Баллы сценария: ${data.lastScenarioScore}")
+            }
+
+            if (data.lastScenarioQuality != null) {
+                Text("Качество прохождения: ${data.lastScenarioQuality}")
+            }
+
             Text("Всего сценариев пройдено: ${data.totalScenarioCount}")
+
+            Text("Персональная рекомендация:")
 
             val advice = when {
                 data.lastTestScore == null ->
-                    "Рекомендация: пройдите тест для первичной оценки знаний."
+                    "Пройдите тест для первичной оценки финансовой грамотности."
 
                 data.lastTestScore <= 1 ->
-                    "Рекомендация: начните со сценария «Личный бюджет» и повторите базовые понятия."
+                    "Начните со сценария «Личный бюджет» и повторите базовые понятия."
 
                 data.lastScenarioWin == false ->
-                    "Рекомендация: повторите сценарий и обращайте внимание на пояснения после решений."
+                    "Повторите последний сценарий и обратите внимание на пояснения после ошибок."
 
                 else ->
-                    "Рекомендация: продолжайте проходить сценарии для закрепления навыков."
+                    "Продолжайте проходить сценарии для закрепления навыков."
             }
 
-            Text("Персональная рекомендация:")
             Text(advice)
-        }
-
-        MainButton("Очистить результаты", highlighted = true) {
-            scope.launch {
-                storage.clear()
-                summary = storage.loadSummary()
-            }
         }
 
         MainButton("Назад") {

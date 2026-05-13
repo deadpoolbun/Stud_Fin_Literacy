@@ -11,8 +11,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.stud_fin_literacy.data.ScenarioProgressStorage
+import com.example.stud_fin_literacy.database.AppDatabase
 import com.example.stud_fin_literacy.model.StudentState
+import com.example.stud_fin_literacy.repository.AppRepository
 import com.example.stud_fin_literacy.ui.GameScreen
 import com.example.stud_fin_literacy.ui.LoginScreen
 import com.example.stud_fin_literacy.ui.ProgressScreen
@@ -27,41 +28,50 @@ import com.example.stud_fin_literacy.ui.screens.ScenarioSelectScreen
 import com.example.stud_fin_literacy.ui.theme.Stud_Fin_LiteracyTheme
 import com.example.stud_fin_literacy.viewmodel.GameViewModel
 import kotlinx.coroutines.launch
-import com.example.stud_fin_literacy.data.UserResultStorage
 
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         enableEdgeToEdge()
 
         setContent {
             Stud_Fin_LiteracyTheme {
+
                 var screen by remember {
                     mutableStateOf<GameScreenState>(GameScreenState.Start)
                 }
 
-                var currentUser by remember { mutableStateOf("Гость") }
-                var currentGuest by remember { mutableStateOf(true) }
+                var currentUser by remember {
+                    mutableStateOf("Гость")
+                }
 
-                val backStack = remember { mutableListOf<GameScreenState>() }
-                val gameVm: GameViewModel = viewModel()
+                var currentGuest by remember {
+                    mutableStateOf(true)
+                }
 
                 val context = LocalContext.current
 
-                val storage = remember {
-                    ScenarioProgressStorage(context)
+                val db = remember {
+                    AppDatabase.getDatabase(context)
                 }
 
-                val resultStorage = remember {
-                    UserResultStorage(context)
+                val repository = remember {
+                    AppRepository(db)
                 }
 
                 val scope = rememberCoroutineScope()
 
-                fun navigate(new: GameScreenState) {
+                val gameVm: GameViewModel = viewModel()
+
+                val backStack = remember {
+                    mutableListOf<GameScreenState>()
+                }
+
+                fun navigate(newScreen: GameScreenState) {
                     backStack.add(screen)
-                    screen = new
+                    screen = newScreen
                 }
 
                 fun back() {
@@ -72,13 +82,18 @@ class MainActivity : ComponentActivity() {
 
                 when (val s = screen) {
 
-                    GameScreenState.Start ->
+                    GameScreenState.Start -> {
                         StartScreen(
-                            onLogin = { navigate(GameScreenState.Login) },
-                            onRegister = { navigate(GameScreenState.Register) },
+                            onLogin = {
+                                navigate(GameScreenState.Login)
+                            },
+                            onRegister = {
+                                navigate(GameScreenState.Register)
+                            },
                             onGuest = {
                                 currentUser = "Гость"
                                 currentGuest = true
+
                                 navigate(
                                     GameScreenState.Menu(
                                         user = currentUser,
@@ -87,38 +102,66 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                         )
+                    }
 
-                    GameScreenState.Login ->
+                    GameScreenState.Login -> {
                         LoginScreen(
-                            onLogin = { login, _ ->
-                                currentUser = login
-                                currentGuest = false
-                                navigate(
-                                    GameScreenState.Menu(
-                                        user = currentUser,
-                                        isGuest = false
+                            onLogin = { login, password ->
+                                scope.launch {
+                                    val user = repository.login(
+                                        login = login,
+                                        password = password
                                     )
-                                )
-                            },
-                            onBack = { back() }
-                        )
 
-                    GameScreenState.Register ->
+                                    if (user != null) {
+                                        currentUser = user.login
+                                        currentGuest = false
+
+                                        navigate(
+                                            GameScreenState.Menu(
+                                                user = currentUser,
+                                                isGuest = false
+                                            )
+                                        )
+                                    }
+                                }
+                            },
+                            onBack = {
+                                back()
+                            }
+                        )
+                    }
+
+                    GameScreenState.Register -> {
                         RegisterScreen(
-                            onRegister = { name, _, _ ->
-                                currentUser = name
-                                currentGuest = false
-                                navigate(
-                                    GameScreenState.Menu(
-                                        user = currentUser,
-                                        isGuest = false
+                            onRegister = { name, login, password ->
+                                scope.launch {
+                                    val success = repository.register(
+                                        name = name,
+                                        login = login,
+                                        password = password
                                     )
-                                )
-                            },
-                            onBack = { back() }
-                        )
 
-                    is GameScreenState.Menu ->
+                                    if (success) {
+                                        currentUser = login
+                                        currentGuest = false
+
+                                        navigate(
+                                            GameScreenState.Menu(
+                                                user = currentUser,
+                                                isGuest = false
+                                            )
+                                        )
+                                    }
+                                }
+                            },
+                            onBack = {
+                                back()
+                            }
+                        )
+                    }
+
+                    is GameScreenState.Menu -> {
                         MainMenuScreen(
                             userName = s.user,
                             onScenario = {
@@ -132,10 +175,6 @@ class MainActivity : ComponentActivity() {
                             onTest = {
                                 navigate(GameScreenState.Test)
                             },
-                            onChangeName = {
-                                screen = GameScreenState.Start
-                            },
-                            onExit = { finish() },
                             onProgress = {
                                 navigate(
                                     GameScreenState.Progress(
@@ -143,26 +182,26 @@ class MainActivity : ComponentActivity() {
                                         isGuest = s.isGuest
                                     )
                                 )
+                            },
+                            onChangeName = {
+                                screen = GameScreenState.Start
+                            },
+                            onExit = {
+                                finish()
                             }
                         )
-                    is GameScreenState.Progress ->
-                        ProgressScreen(
-                            userName = s.user,
-                            storage = resultStorage,
-                            onBack = { back() }
-                        )
+                    }
 
-                    is GameScreenState.Scenario ->
+                    is GameScreenState.Scenario -> {
                         ScenarioSelectScreen(
                             onSelect = { scenario ->
                                 scope.launch {
-                                    val saved = storage.load()
+                                    val saved = repository.loadScenarioProgress(
+                                        userLogin = s.user,
+                                        scenario = scenario
+                                    )
 
-                                    if (
-                                        saved != null &&
-                                        saved.user == s.user &&
-                                        saved.scenario == scenario.name
-                                    ) {
+                                    if (saved != null) {
                                         gameVm.restoreScenario(
                                             restoredState = StudentState(
                                                 money = saved.money,
@@ -188,35 +227,43 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                             },
-                            onBack = { back() }
+                            onBack = {
+                                back()
+                            }
                         )
+                    }
 
-                    is GameScreenState.Game ->
+                    is GameScreenState.Game -> {
                         GameScreen(
                             vm = gameVm,
                             userName = s.user,
                             scenario = s.scenario,
-                            onBack = { back() },
+                            onBack = {
+                                back()
+                            },
                             onSave = {
                                 scope.launch {
-                                    storage.save(
-                                        user = s.user,
+                                    repository.saveScenarioProgress(
+                                        userLogin = s.user,
                                         scenario = s.scenario,
                                         state = gameVm.state,
+                                        progress = gameVm.progress,
                                         finished = gameVm.finished,
-                                        win = gameVm.win,
-                                        progress = gameVm.progress
+                                        win = gameVm.win
                                     )
                                 }
                             },
                             onRestart = {
                                 scope.launch {
-                                    storage.clear()
+                                    repository.clearScenarioProgress(
+                                        userLogin = s.user,
+                                        scenario = s.scenario
+                                    )
                                 }
+
                                 gameVm.reset()
                             },
                             onFinish = { win ->
-
                                 val score = gameVm.calculateScore()
 
                                 navigate(
@@ -230,10 +277,13 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                         )
+                    }
 
-                    GameScreenState.Test ->
+                    GameScreenState.Test -> {
                         TestScreen(
-                            onBack = { back() },
+                            onBack = {
+                                back()
+                            },
                             onFinish = { score ->
                                 navigate(
                                     GameScreenState.TestResult(
@@ -244,13 +294,24 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                         )
+                    }
 
-                    is GameScreenState.TestResult ->
+                    is GameScreenState.TestResult -> {
                         TestResultScreen(
                             score = s.score,
                             onMenu = {
+                                val level = when {
+                                    s.score <= 1 -> "Начальный уровень"
+                                    s.score == 2 -> "Средний уровень"
+                                    else -> "Хороший уровень"
+                                }
+
                                 scope.launch {
-                                    resultStorage.saveTestResult(s.score)
+                                    repository.saveTestResult(
+                                        userLogin = s.user,
+                                        score = s.score,
+                                        level = level
+                                    )
                                 }
 
                                 navigate(
@@ -261,9 +322,9 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                         )
+                    }
 
                     is GameScreenState.ScenarioResult -> {
-
                         val quality = gameVm.getQuality(s.score)
 
                         ResultScreen(
@@ -272,9 +333,12 @@ class MainActivity : ComponentActivity() {
                             quality = quality,
                             onMenu = {
                                 scope.launch {
-                                    resultStorage.saveScenarioResult(
+                                    repository.saveScenarioResult(
+                                        userLogin = s.user,
                                         scenarioTitle = s.scenarioTitle,
-                                        win = s.win
+                                        win = s.win,
+                                        score = s.score,
+                                        quality = quality
                                     )
                                 }
 
@@ -284,6 +348,16 @@ class MainActivity : ComponentActivity() {
                                         isGuest = s.isGuest
                                     )
                                 )
+                            }
+                        )
+                    }
+
+                    is GameScreenState.Progress -> {
+                        ProgressScreen(
+                            userName = s.user,
+                            repository = repository,
+                            onBack = {
+                                back()
                             }
                         )
                     }
